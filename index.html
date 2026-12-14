@@ -1,0 +1,213 @@
+
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10152f">
+<title>تحدي العقول 3D</title>
+<style>
+:root{--bg:#10152f;--panel:#1b2350;--gold:#ffd166;--cyan:#5ee7ff;--pink:#ff70b7;--green:#72f1b8}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 20% 0,#29346c,#10152f 55%,#080b1d);color:#fff;font-family:Tahoma,Arial,sans-serif;min-height:100vh}
+header{text-align:center;padding:24px 12px 12px}
+h1{margin:0;font-size:clamp(27px,6vw,44px);color:var(--gold);text-shadow:0 0 22px #ffca5c88}
+header p{color:#c8d2ff}
+.wrap{width:min(920px,94%);margin:auto}
+.panel{background:linear-gradient(145deg,#252f68dd,#141b3fdd);border:1px solid #7185ff55;border-radius:24px;padding:20px;box-shadow:0 20px 50px #0007,inset 0 1px #ffffff22;margin:14px 0}
+.stats{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.pill{background:#0b1130;border:1px solid #6272c9;border-radius:30px;padding:9px 15px;color:#dce4ff}
+button{border:0;border-radius:14px;padding:12px 18px;font-weight:bold;cursor:pointer;color:#10152f;background:linear-gradient(135deg,var(--gold),#ff9e62);box-shadow:0 5px 0 #9b5b36;margin:5px}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 #9b5b36}
+button.alt{background:linear-gradient(135deg,#75edff,#9f9bff);box-shadow:0 5px 0 #4854a0}
+button:disabled{opacity:.4;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:12px}
+.level{min-height:110px;background:linear-gradient(145deg,#35458c,#171f4b);border:1px solid #8ca0ff66;border-radius:18px;padding:13px;text-align:center;box-shadow:0 9px 0 #080d27;cursor:pointer}
+.level b{display:block;font-size:25px;color:var(--gold);margin-bottom:6px}
+.level small{color:#d8e0ff}
+.locked{opacity:.4;filter:grayscale(.7)}
+#game{display:none;text-align:center;min-height:300px}
+#question{font-size:21px;line-height:1.7;margin:12px auto;max-width:700px}
+#playArea{min-height:170px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px;padding:15px}
+input{font-size:19px;padding:12px;border-radius:12px;border:2px solid #7f91e8;background:#0c1230;color:white;width:min(260px,90%)}
+.tile{width:68px;height:68px;border-radius:17px;display:grid;place-items:center;font-size:28px;font-weight:bold;background:linear-gradient(145deg,#8b9cff,#394a9a);box-shadow:0 8px 0 #202b67,0 0 20px #8b9cff55;cursor:pointer}
+.tile.selected{outline:4px solid var(--gold);transform:translateY(-4px)}
+.feedback{min-height:30px;color:var(--green);font-weight:bold}
+.progress{height:9px;background:#080d27;border-radius:20px;overflow:hidden;margin:15px 0}
+.progress span{display:block;height:100%;background:linear-gradient(90deg,#54eaff,#ffd166);width:0}
+footer{text-align:center;color:#9eacd9;padding:20px;font-size:12px}
+@media(max-width:480px){.panel{padding:15px}.tile{width:57px;height:57px}}
+</style>
+</head>
+<body>
+<header>
+<h1>🧠 تحدّي العقول <span style="color:#65eaff">3D</span></h1>
+<p>اثنتا عشرة بوابة… اثنتا عشرة طريقة للتفكير!</p>
+<div class="stats">
+<span class="pill">⭐ النقاط: <b id="score">0</b></span>
+<span class="pill">🏆 المرحلة: <b id="current">1</b> / 12</span>
+</div>
+</header>
+<main class="wrap">
+<section id="home" class="panel">
+<h2>اختر بوابتك</h2>
+<p>افتح المراحل بالتتابع، واجمع النقاط. يُحفظ تقدمك تلقائياً على جهازك.</p>
+<div class="progress"><span id="bar"></span></div>
+<div class="grid" id="levels"></div>
+<div style="text-align:center;margin-top:15px">
+<button class="alt" onclick="resetGame()">إعادة ضبط التقدم</button>
+</div>
+</section>
+<section id="game" class="panel">
+<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+<span class="pill" id="stageName"></span>
+<span class="pill" id="stageType"></span>
+</div>
+<div id="question"></div>
+<div id="playArea"></div>
+<div class="feedback" id="feedback"></div>
+<div>
+<button id="check" onclick="checkAnswer()">تحقّق من الإجابة</button>
+<button class="alt" onclick="backHome()">المراحل</button>
+</div>
+</section>
+</main>
+<footer>لعبة تعليمية مستقلة تعمل دون إنترنت بعد فتحها · إصدار تجريبي</footer>
+<script>
+const stages=[
+{name:"النمط المتتابع",type:"اكتشف القاعدة",q:"ما العدد التالي في هذا النمط؟",kind:"input",data:{seq:"2، 4، 8، 16، ؟",answer:"32",hint:"كل عدد يساوي ضعف السابق."}},
+{name:"ذاكرة الألوان",type:"ذاكرة بصرية",q:"احفظ ترتيب الألوان ثم اكتبه بالترتيب نفسه (أدخل أسماء الألوان مفصولة بفواصل).",kind:"input",data:{seq:"أحمر، أزرق، أخضر، أصفر",answer:"أحمر، أزرق، أخضر، أصفر",hint:"ركّز على الترتيب."}},
+{name:"الميزان الذهني",type:"استنتاج",q:"إذا كانت ⭐ = 3 و 🔷 = 5، فما ناتج ⭐ + 🔷 + ⭐ ؟",kind:"input",data:{answer:"11",hint:"اجمع القيم الثلاث."}},
+{name:"الكلمة المختلفة",type:"تصنيف",q:"اختر العنصر الذي لا ينتمي للمجموعة.",kind:"choice",data:{opts:["تفاح","موز","جزر","عنب"],answer:"جزر",hint:"ثلاثة عناصر فواكه."}},
+{name:"المسار الصحيح",type:"تخطيط",q:"اختر أقصر طريق للوصول إلى الرقم 9: ابدأ من 1، وفي كل خطوة أضف 2 أو 3. أي تسلسل صحيح؟",kind:"choice",data:{opts:["1 ← 3 ← 6 ← 9","1 ← 2 ← 5 ← 9","1 ← 4 ← 8 ← 9"],answer:"1 ← 3 ← 6 ← 9",hint:"كل انتقال يجب أن يكون +2 أو +3."}},
+{name:"شفرة الحروف",type:"فك الرموز",q:"إذا تحركنا حرفاً واحداً للأمام في الترتيب الأبجدي: أ ← ب، ب ← ت. ما الحرف التالي بعد ج؟",kind:"choice",data:{opts:["ح","خ","د","ذ"],answer:"ح",hint:"الترتيب: ج، ح، خ."}},
+{name:"ترتيب الأشكال",type:"ترتيب منطقي",q:"اختر الترتيب الذي يكمل الدورة: ● ▲ ■ ● ▲ ؟",kind:"choice",data:{opts:["●","▲","■","◆"],answer:"■",hint:"تتكرر ثلاثة أشكال."}},
+{name:"حساب الزمن",type:"تفكير رياضي",q:"بدأ نشاط الساعة 2:35 واستمر 50 دقيقة. متى انتهى؟",kind:"input",data:{answer:"3:25",hint:"أضف 25 دقيقة لتصل إلى الثالثة، ثم 25 دقيقة أخرى."}},
+{name:"لغز الصناديق",type:"استبعاد",q:"ثلاثة صناديق: الأول ليس أحمر، الثاني ليس أزرق، والثالث أحمر. ما لون الصندوق الثالث؟",kind:"choice",data:{opts:["أحمر","أزرق","أخضر"],answer:"أحمر",hint:"المعلومة مذكورة مباشرة."}},
+{name:"مربع الأرقام",type:"حساب ذهني",q:"أكمل: 3 × ؟ + 4 = 19",kind:"input",data:{answer:"5",hint:"اطرح 4 من 19 ثم اقسم على 3."}},
+{name:"تحدي الاحتمال",type:"احتمالات",q:"في كيس 3 كرات حمراء وكرَتان زرقاوان. ما اللون الأكثر احتمالاً عند السحب عشوائياً؟",kind:"choice",data:{opts:["الأحمر","الأزرق","متساويان"],answer:"الأحمر",hint:"عدد الكرات الحمراء أكبر."}},
+{name:"بوابة العباقرة",type:"لغز نهائي",q:"عدد من رقمين، مجموع رقميه 9، ورقم العشرات أكبر من الآحاد بثلاثة. ما العدد؟",kind:"input",data:{answer:"63",hint:"إذا كان الآحاد 3 فالعشرات 6."}}
+];
+
+let saved=JSON.parse(localStorage.getItem("brain3d_save")||'{"score":0,"unlocked":1,"done":[]}'),active=0,selected="";
+
+function persist(){
+localStorage.setItem("brain3d_save",JSON.stringify(saved));
+updateStats();
+}
+
+function updateStats(){
+document.getElementById("score").textContent=saved.score;
+document.getElementById("current").textContent=saved.unlocked;
+document.getElementById("bar").style.width=((saved.unlocked-1)/12*100)+"%";
+}
+
+function renderLevels(){
+let el=document.getElementById("levels");
+el.innerHTML="";
+stages.forEach((s,i)=>{
+let b=document.createElement("div");
+b.className="level"+(i+1>saved.unlocked?" locked":"");
+b.innerHTML=`<b>${i+1<10?"0":""}${i+1}</b><strong>${s.name}</strong><br><small>${saved.done.includes(i+1)?"✓ مكتملة":i+1>saved.unlocked?"🔒 مغلقة":"ابدأ التحدي"}</small>`;
+if(i+1<=saved.unlocked)b.onclick=()=>startStage(i);
+el.appendChild(b);
+});
+updateStats();
+}
+
+function startStage(i){
+active=i;
+selected="";
+document.getElementById("home").style.display="none";
+document.getElementById("game").style.display="block";
+let s=stages[i];
+document.getElementById("stageName").textContent="المرحلة "+(i+1)+" · "+s.name;
+document.getElementById("stageType").textContent=s.type;
+document.getElementById("question").textContent=s.q;
+document.getElementById("feedback").textContent="";
+let area=document.getElementById("playArea");
+area.innerHTML="";
+if(s.data.seq){
+let d=document.createElement("div");
+d.className="pill";
+d.style.fontSize="22px";
+d.textContent=s.data.seq;
+area.appendChild(d);
+}
+if(s.kind==="input"){
+let inp=document.createElement("input");
+inp.id="answer";
+inp.placeholder="اكتب إجابتك هنا";
+inp.autocomplete="off";
+area.appendChild(inp);
+}else{
+s.data.opts.forEach(o=>{
+let b=document.createElement("button");
+b.className="tile";
+b.style.width="auto";
+b.style.minWidth="75px";
+b.style.padding="12px";
+b.textContent=o;
+b.onclick=()=>{
+selected=o;
+[...area.children].forEach(x=>x.classList.remove("selected"));
+b.classList.add("selected");
+};
+area.appendChild(b);
+});
+}
+}
+
+function checkAnswer(){
+let s=stages[active];
+let v=s.kind==="input"?(document.getElementById("answer").value||"").trim():selected;
+if(!v){
+document.getElementById("feedback").textContent="اختر إجابة أو اكتبها أولاً.";
+return;
+}
+if(v.replace(/\s/g,"")===s.data.answer.replace(/\s/g,"")){
+document.getElementById("feedback").textContent="إجابة صحيحة! أحسنت 🎉";
+if(!saved.done.includes(active+1)){
+saved.done.push(active+1);
+saved.score+=100;
+saved.unlocked=Math.max(saved.unlocked,Math.min(12,active+2));
+persist();
+}
+document.getElementById("check").textContent="التالي";
+document.getElementById("check").onclick=()=>{
+if(active===11){
+document.getElementById("question").textContent="🏆 أكملت جميع المراحل! أنت بطل تحدي العقول.";
+document.getElementById("playArea").innerHTML="✨ ⭐ 🏆 ⭐ ✨";
+document.getElementById("check").style.display="none";
+}else{
+document.getElementById("check").textContent="تحقّق من الإجابة";
+document.getElementById("check").onclick=checkAnswer;
+backHome();
+startStage(active+1);
+}
+};
+}else{
+document.getElementById("feedback").textContent="ليست الإجابة الصحيحة بعد. تلميح: "+s.data.hint;
+}
+}
+
+function backHome(){
+document.getElementById("game").style.display="none";
+document.getElementById("home").style.display="block";
+document.getElementById("check").style.display="inline-block";
+document.getElementById("check").textContent="تحقّق من الإجابة";
+document.getElementById("check").onclick=checkAnswer;
+renderLevels();
+}
+
+function resetGame(){
+if(confirm("هل تريد حذف تقدمك والبدء من جديد؟")){
+saved={score:0,unlocked:1,done:[]};
+persist();
+renderLevels();
+}
+}
+renderLevels();
+</script>
+</body>
+</html>
